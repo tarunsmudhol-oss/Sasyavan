@@ -1,69 +1,81 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen bg-stone-50">
+      <header className="border-b bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold tracking-tight">Sasyavan</span>
+            <span className="text-sm text-stone-500">सस्यवान्</span>
+          </div>
+          <nav className="flex items-center gap-3">
+            <Link href="/login" className="text-sm text-stone-600 hover:text-stone-900">
+              Login
+            </Link>
+            <Link href="/register">
+              <Button size="sm">Register as farmer</Button>
+            </Link>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-6 py-20">
+        <div className="max-w-3xl">
+          <p className="mb-4 text-sm font-medium uppercase tracking-wide text-emerald-700">
+            Digital Gram Panchayat for Agriculture
           </p>
+          <h1 className="mb-6 text-5xl font-bold tracking-tight text-stone-900">
+            One identity. Every market. Every scheme.
+          </h1>
+          <p className="mb-8 text-lg text-stone-600">
+            Sasyavan gives every farmer a verified identity, real-time mandi
+            prices, a simple P&L book, and an AI advisor — all in one place,
+            owned by the village Panchayat.
+          </p>
+          <div className="flex gap-3">
+            <Link href="/register">
+              <Button size="lg">Start — it&apos;s free</Button>
+            </Link>
+            <Link href="/prices">
+              <Button size="lg" variant="outline">
+                See today&apos;s mandi prices
+              </Button>
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <section className="mt-20 grid gap-6 md:grid-cols-3">
+          <FeatureCard
+            title="Real mandi prices"
+            body="Live rates from 3,000+ mandis via data.gov.in. Filter by state, district, crop."
+          />
+          <FeatureCard
+            title="Khata — your P&L"
+            body="Track every income and expense. Monthly totals, export to CSV, ready for a KCC loan application."
+          />
+          <FeatureCard
+            title="Sahay — AI advisor"
+            body="Ask about pests, fertilizer, timing — in Hindi, English, or your language. Answers in seconds."
+          />
+        </section>
       </main>
+
+      <footer className="border-t bg-white py-6">
+        <div className="mx-auto max-w-6xl px-6 text-sm text-stone-500">
+          Sasyavan · सस्यवान् · Digital Gram Panchayat for Agriculture
+        </div>
+      </footer>
     </div>
-  );
+  )
+}
+
+function FeatureCard({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-xl border bg-white p-6">
+      <h3 className="mb-2 font-semibold text-stone-900">{title}</h3>
+      <p className="text-sm text-stone-600">{body}</p>
+    </div>
+  )
 }
