@@ -33,10 +33,9 @@ export default function Shell({ user, nav, primaryAction, children }: Props) {
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="px-5 py-4 border-b rule">
-            <Link href={rootHref} className="flex items-center gap-2.5" onClick={() => setMenuOpen(false)}>
-              <div className="h-9 w-9 rounded-lg flex items-center justify-center text-white font-display font-bold text-base"
-                style={{ background: 'var(--color-leaf)' }}>स</div>
-              <span className="font-display text-lg font-bold">Sasyavan</span>
+            <Link href={rootHref} className="block" onClick={() => setMenuOpen(false)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt="Sasyavan" className="h-16 w-auto object-contain" />
             </Link>
           </div>
 

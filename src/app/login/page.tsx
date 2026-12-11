@@ -41,10 +41,11 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center px-4 py-10 sm:py-16">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-baseline gap-2">
-            <span className="font-display text-3xl sm:text-4xl font-bold">Sasyavan</span>
-            <span className="text-sm text-[color:var(--color-ink-soft)]">सस्यवान्</span>
+          <Link href="/" className="inline-block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="Sasyavan" className="h-28 sm:h-32 w-auto mx-auto" />
           </Link>
+          <p className="mt-1 text-sm text-[color:var(--color-ink-soft)]">सस्यवान् · rich in crops</p>
         </div>
 
         <div className="panel p-6 sm:p-8">
