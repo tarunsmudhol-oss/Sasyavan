@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { StatCard, BarChartCard, DonutChartCard, LineChartCard, ListCard, HeroKpiCard, Icon, COLORS } from '@/components/dashboard/cards'
 
 export default async function AdminDashboard() {
   const supabase = await createClient()
@@ -9,109 +9,178 @@ export default async function AdminDashboard() {
     { count: mentorCount },
     { count: farmerCount },
     { count: workerCount },
-    { count: totalFarmers },
-    { count: totalMentors },
-    { data: recent },
+    { data: profilesAll },
+    { data: farmerDetails },
+    { data: mentors },
+    { data: approvalsAll },
   ] = await Promise.all([
     supabase.from('approval_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'escalated']),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'mentor').eq('status', 'active'),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'farmer').eq('status', 'active'),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'worker').eq('status', 'active'),
-    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'farmer'),
-    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'mentor'),
-    supabase.from('approval_requests')
-      .select('id, request_type, status, created_at, target:profiles!approval_requests_target_profile_id_fkey(full_name, sv_code, role)')
-      .order('created_at', { ascending: false })
-      .limit(8),
+    supabase.from('profiles').select('id, full_name, role, status, created_at, created_by, sv_code').order('created_at', { ascending: false }),
+    supabase.from('farmer_details').select('profile_id, farming_mode, land_size_acres, main_crops, mentor_id'),
+    supabase.from('profiles').select('id, full_name, sv_code').eq('role', 'mentor'),
+    supabase.from('approval_requests').select('status, created_at'),
   ])
 
-  type RecentRow = {
-    id: string
-    request_type: string
-    status: string
-    created_at: string
-    target: { full_name: string; sv_code: string | null; role: string } | null
+  type Profile = { id: string; full_name: string; role: string; status: string; created_at: string; created_by: string | null; sv_code: string | null }
+  type FD = { profile_id: string; farming_mode: string | null; land_size_acres: number | null; main_crops: string[] | null; mentor_id: string | null }
+  type Mentor = { id: string; full_name: string; sv_code: string | null }
+
+  const profiles = (profilesAll ?? []) as Profile[]
+  const details = (farmerDetails ?? []) as FD[]
+  const mentorList = (mentors ?? []) as Mentor[]
+  const approvals = (approvalsAll ?? []) as { status: string; created_at: string }[]
+
+  // Registrations per month (last 6 months): farmers vs mentors
+  const now = new Date()
+  const months: { label: string; key: string }[] = []
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    months.push({
+      label: d.toLocaleString('en-IN', { month: 'short' }),
+      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+    })
   }
-  const recentRows = (recent ?? []) as unknown as RecentRow[]
+  const regData = months.map(m => {
+    const farmers = profiles.filter(p => p.role === 'farmer' && p.created_at.startsWith(m.key)).length
+    const mentorsN = profiles.filter(p => p.role === 'mentor' && p.created_at.startsWith(m.key)).length
+    return { label: m.label, Farmers: farmers, Mentors: mentorsN }
+  })
+
+  // Farmers by farming mode
+  const modeCounts: Record<string, number> = {}
+  for (const d of details) {
+    const m = (d.farming_mode ?? 'unknown').toString()
+    modeCounts[m] = (modeCounts[m] ?? 0) + 1
+  }
+  const modeColors: Record<string, string> = {
+    organic: COLORS.leaf,
+    traditional: COLORS.gold,
+    modern: COLORS.leafLight,
+    unknown: COLORS.muted,
+  }
+  const modeData = Object.entries(modeCounts).map(([name, value]) => ({
+    name: name.charAt(0).toUpperCase() + name.slice(1),
+    value,
+    color: modeColors[name] ?? COLORS.muted,
+  }))
+
+  // Top mentors by farmer count
+  const farmersByMentor: Record<string, number> = {}
+  for (const p of profiles) {
+    if (p.role === 'farmer' && p.created_by) {
+      farmersByMentor[p.created_by] = (farmersByMentor[p.created_by] ?? 0) + 1
+    }
+  }
+  const mentorMap = Object.fromEntries(mentorList.map(m => [m.id, m]))
+  const mentorRanking = Object.entries(farmersByMentor)
+    .map(([id, count]) => ({ mentor: mentorMap[id], count }))
+    .filter(x => x.mentor)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6)
+
+  // Total land under management
+  const totalLand = details.reduce((s, d) => s + (Number(d.land_size_acres) || 0), 0)
+
+  // Approvals trend (cumulative over last 7 days)
+  const approvalsTrend: { label: string; value: number }[] = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 24 * 36e5)
+    const key = d.toISOString().slice(0, 10)
+    const count = approvals.filter(a => a.status === 'approved' && a.created_at.slice(0, 10) === key).length
+    approvalsTrend.push({ label: d.toLocaleDateString('en-IN', { weekday: 'short' }), value: count })
+  }
+
+  const totalActive = (farmerCount ?? 0) + (mentorCount ?? 0) + (workerCount ?? 0)
 
   return (
     <div>
-      <p className="eyebrow" style={{ color: 'var(--color-leaf)' }}>Admin dashboard</p>
-      <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold">Overview</h1>
-      <p className="mt-2 text-sm text-[color:var(--color-ink-soft)]">Snapshot of the platform. Use the sidebar to drill in.</p>
+      <div className="flex items-end justify-between flex-wrap gap-3 mb-6">
+        <div>
+          <p className="eyebrow" style={{ color: 'var(--color-leaf)' }}>Admin overview</p>
+          <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold">Platform at a glance</h1>
+        </div>
+      </div>
 
-      <section className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatTile label="Pending approvals" value={pendingCount ?? 0} href="/admin/approvals" accent={pendingCount ? 'danger' : 'muted'} />
-        <StatTile label="Active Mentors" value={mentorCount ?? 0} href="/admin/mentors" accent="gold" />
-        <StatTile label="Active Farmers" value={farmerCount ?? 0} href="/admin/farmers" accent="gold" />
-        <StatTile label="Active Shramiks" value={workerCount ?? 0} href="/admin/shramiks" accent="gold" />
-      </section>
+      {/* Stat row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <StatCard label="Pending Approvals" value={pendingCount ?? 0} icon={Icon.check} tint={pendingCount ? 'danger' : 'neutral'} href="/admin/approvals" />
+        <StatCard label="Active Mentors" value={mentorCount ?? 0} icon={Icon.users} tint="leaf" href="/admin/mentors" />
+        <StatCard label="Active Farmers" value={farmerCount ?? 0} icon={Icon.user} tint="gold" href="/admin/farmers" />
+        <StatCard label="Active Shramiks" value={workerCount ?? 0} icon={Icon.tool} tint="leaf" href="/admin/shramiks" />
+      </div>
 
-      <section className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-        <div className="stat">
-          <p className="eyebrow">Total Mentors</p>
-          <p className="mt-2 font-display text-2xl font-bold">{totalMentors ?? 0}</p>
-          <p className="text-xs text-[color:var(--color-ink-soft)]">including pending &amp; suspended</p>
+      {/* Chart grid */}
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="lg:col-span-2">
+          <BarChartCard
+            title="Registrations Trend"
+            subtitle="New farmers vs mentors, last 6 months"
+            data={regData.map(d => ({ label: d.label, Farmers: d.Farmers, Mentors: d.Mentors }))}
+            bars={[
+              { key: 'Farmers', color: COLORS.leaf, label: 'Farmers' },
+              { key: 'Mentors', color: COLORS.gold, label: 'Mentors' },
+            ]}
+            height={280}
+          />
         </div>
-        <div className="stat">
-          <p className="eyebrow">Total Farmers</p>
-          <p className="mt-2 font-display text-2xl font-bold">{totalFarmers ?? 0}</p>
-          <p className="text-xs text-[color:var(--color-ink-soft)]">including pending &amp; suspended</p>
+        <div>
+          <DonutChartCard
+            title="Farmers by Mode"
+            subtitle="Farming approach breakdown"
+            data={modeData.length > 0 ? modeData : [{ name: 'No data', value: 1, color: COLORS.muted }]}
+            centerLabel="Total"
+            centerValue={farmerCount ?? 0}
+            height={220}
+          />
         </div>
-      </section>
+      </div>
 
-      <section className="mt-10">
-        <div className="flex items-end justify-between mb-4">
-          <h2 className="font-display text-2xl font-bold">Recent activity</h2>
-          <Link href="/admin/approvals" className="text-sm text-[color:var(--color-leaf)] hover:underline">Approvals →</Link>
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="lg:col-span-2">
+          <LineChartCard
+            title="Approvals this week"
+            subtitle="Farmers + mentors + shramiks approved per day"
+            data={approvalsTrend}
+            lineColor={COLORS.leaf}
+            height={200}
+          />
         </div>
-        <div className="panel overflow-hidden">
-          {recentRows.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[color:var(--color-ink-soft)]">No activity yet.</div>
-          ) : (
-            <ul className="divide-y rule">
-              {recentRows.map(r => (
-                <li key={r.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {r.target?.full_name ?? 'Unknown'}
-                      <span className="ml-2 text-xs text-[color:var(--color-ink-soft)]">
-                        {r.target?.sv_code} · {r.request_type.replace('_', ' ')}
-                      </span>
-                    </p>
-                    <p className="text-xs text-[color:var(--color-ink-muted)]">{new Date(r.created_at).toLocaleString('en-IN')}</p>
-                  </div>
-                  <StatusPill status={r.status} />
-                </li>
-              ))}
-            </ul>
-          )}
+        <div>
+          <HeroKpiCard
+            label="Total users on platform"
+            value={totalActive}
+            caption={`${(totalLand).toFixed(1)} acres under management`}
+            trend={{ label: 'Approvals this week', data: approvalsTrend }}
+          />
         </div>
-      </section>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <ListCard
+          title="Top Mentors by Farmer Count"
+          subtitle="Who's reaching the most farmers"
+          items={mentorRanking.map(r => ({
+            label: r.mentor.full_name,
+            sublabel: r.mentor.sv_code ?? '',
+            value: `${r.count} farmer${r.count === 1 ? '' : 's'}`,
+            href: `/admin/mentors/${r.mentor.id}`,
+          }))}
+          emptyText="No mentor has registered a farmer yet."
+        />
+        <ListCard
+          title="Recent Registrations"
+          subtitle="Newest 6 profiles"
+          items={profiles.slice(0, 6).map(p => ({
+            label: p.full_name,
+            sublabel: `${p.role} · ${p.sv_code ?? ''}`,
+            value: p.status,
+          }))}
+          emptyText="No one registered yet."
+        />
+      </div>
     </div>
-  )
-}
-
-function StatTile({ label, value, href, accent }: { label: string; value: number; href: string; accent: 'danger' | 'gold' | 'muted' }) {
-  const color = accent === 'danger' ? 'var(--color-danger)' : accent === 'gold' ? 'var(--color-gold)' : 'var(--color-ink-muted)'
-  return (
-    <Link href={href} className="stat hover:border-[color:var(--color-leaf)] transition block">
-      <p className="eyebrow">{label}</p>
-      <p className="mt-2 font-display text-2xl sm:text-3xl font-bold" style={{ color }}>{value}</p>
-    </Link>
-  )
-}
-
-function StatusPill({ status }: { status: string }) {
-  const map: Record<string, { bg: string; fg: string }> = {
-    pending: { bg: 'rgba(184,134,75,0.15)', fg: 'var(--color-gold-deep)' },
-    approved: { bg: 'rgba(47,82,64,0.12)', fg: 'var(--color-leaf)' },
-    rejected: { bg: 'var(--color-danger-soft)', fg: 'var(--color-danger-deep)' },
-    escalated: { bg: 'rgba(184,134,75,0.15)', fg: 'var(--color-gold-deep)' },
-  }
-  const s = map[status] ?? map.pending
-  return (
-    <span className="inline-block rounded-full px-2.5 py-1 text-[10px] uppercase tracking-widest font-bold"
-      style={{ background: s.bg, color: s.fg }}>{status}</span>
   )
 }

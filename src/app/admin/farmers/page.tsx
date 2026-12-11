@@ -56,15 +56,15 @@ export default async function FarmersPage() {
                   const d = fdMap[f.id]
                   const m = d?.mentor_id ? mentorMap[d.mentor_id] : null
                   return (
-                    <tr key={f.id} className="border-b rule last:border-0 hover:bg-[color:var(--color-bg-2)]">
+                    <tr key={f.id} className="border-b rule last:border-0 hover:bg-[color:var(--color-bg-2)] cursor-pointer">
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
+                        <Link href={`/admin/farmers/${f.id}`} className="flex items-center gap-3">
                           <Avatar name={f.full_name} />
                           <div>
                             <p className="font-medium">{f.full_name}</p>
                             <p className="text-xs text-[color:var(--color-ink-soft)]">{f.sv_code} · {f.phone}</p>
                           </div>
-                        </div>
+                        </Link>
                       </td>
                       <td className="px-5 py-4 text-xs">
                         <p>{f.village ?? '—'}</p>
@@ -89,7 +89,10 @@ export default async function FarmersPage() {
                       </td>
                       <td className="px-5 py-4"><StatusPill status={f.status} /></td>
                       <td className="px-5 py-4 text-right">
-                        <Link href={`/admin/farmers/${f.id}/edit`} className="text-xs text-[color:var(--color-leaf)] hover:underline whitespace-nowrap">Edit</Link>
+                        <div className="flex items-center gap-3 justify-end">
+                          <Link href={`/admin/farmers/${f.id}`} className="text-xs text-[color:var(--color-leaf)] hover:underline whitespace-nowrap">View</Link>
+                          <Link href={`/admin/farmers/${f.id}/edit`} className="text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] whitespace-nowrap">Edit</Link>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -103,7 +106,7 @@ export default async function FarmersPage() {
               const d = fdMap[f.id]
               const m = d?.mentor_id ? mentorMap[d.mentor_id] : null
               return (
-                <div key={f.id} className="panel p-4">
+                <Link key={f.id} href={`/admin/farmers/${f.id}`} className="panel p-4 block">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <Avatar name={f.full_name} />
@@ -118,9 +121,9 @@ export default async function FarmersPage() {
                     <div><p className="text-[color:var(--color-ink-muted)]">Location</p><p>{f.village}, {f.district}</p></div>
                     <div><p className="text-[color:var(--color-ink-muted)]">Land</p><p>{d?.land_size_acres ? `${d.land_size_acres} ac` : '—'}</p></div>
                     <div><p className="text-[color:var(--color-ink-muted)]">Mentor</p><p className="truncate">{m?.full_name ?? '—'}</p></div>
-                    <div className="text-right"><Link href={`/admin/farmers/${f.id}/edit`} className="text-[color:var(--color-leaf)] hover:underline">Edit →</Link></div>
+                    <div className="text-right"><span className="text-[color:var(--color-leaf)]">View →</span></div>
                   </div>
-                </div>
+                </Link>
               )
             })}
           </div>
