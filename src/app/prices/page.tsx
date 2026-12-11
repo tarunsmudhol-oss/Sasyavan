@@ -92,7 +92,7 @@ export default function PricesPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b rule bg-white/50">
+      <header className="border-b rule">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Link href="/dashboard" className="text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]">
             ← Dashboard
@@ -102,67 +102,75 @@ export default function PricesPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-10">
-        <p className="eyebrow" style={{ color: 'var(--color-leaf)' }}>Live Agmarknet data · data.gov.in</p>
-        <h1 className="mt-2 font-display text-4xl font-bold">Market Prices</h1>
+        <p className="eyebrow" style={{ color: 'var(--color-leaf)' }}>Live Agmarknet · data.gov.in</p>
+        <h1 className="mt-2 font-display text-5xl font-bold">Market Prices</h1>
         <p className="mt-2 text-sm text-[color:var(--color-ink-soft)]">
           Real mandi rates from 3,000+ markets across India.
           {lastFetched && <> Last fetched {lastFetched.toLocaleTimeString()}.</>}
         </p>
 
-        {/* Filters */}
-        <div className="card mt-8 p-5">
+        <div className="panel mt-8 p-5">
           <div className="grid gap-4 md:grid-cols-4">
             <div>
               <label className="eyebrow">State</label>
-              <select value={state} onChange={(e) => setState(e.target.value)} className="field mt-1.5">
+              <select value={state} onChange={(e) => setState(e.target.value)} className="field mt-2">
                 <option value="">All states</option>
                 {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
             <div>
               <label className="eyebrow">District</label>
-              <input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="e.g. Vadodara" className="field mt-1.5" />
+              <input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="e.g. Vadodara" className="field mt-2" />
             </div>
             <div>
               <label className="eyebrow">Commodity</label>
-              <select value={commodity} onChange={(e) => setCommodity(e.target.value)} className="field mt-1.5">
+              <select value={commodity} onChange={(e) => setCommodity(e.target.value)} className="field mt-2">
                 <option value="">All crops</option>
                 {COMMODITIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div className="flex items-end gap-2">
-              <button onClick={fetchPrices} disabled={loading} className="btn-primary flex-1">
+              <button onClick={fetchPrices} disabled={loading} className="btn-3d flex-1" style={{ padding: '12px 20px', fontSize: 14 }}>
                 {loading ? 'Fetching…' : 'Apply'}
               </button>
-              <button onClick={exportCsv} disabled={rows.length === 0} className="btn-ghost">
+              <button onClick={exportCsv} disabled={rows.length === 0} className="btn-3d-ghost" style={{ padding: '12px 18px', fontSize: 14 }}>
                 CSV
               </button>
             </div>
           </div>
         </div>
 
-        {/* Stat strip */}
         {rows.length > 0 && (
-          <section className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-b rule py-6">
-            <Stat label="Entries" value={String(rows.length)} sub={`${new Set(rows.map(r => r.market)).size} markets`} />
-            <Stat label="Lowest modal" value={`₹${stats.min}`} sub="market floor" />
-            <Stat label="Average modal" value={`₹${stats.avg}`} sub="across markets" />
-            <Stat label="Highest modal" value={`₹${stats.max}`} sub="market peak" />
+          <section className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="stat">
+              <p className="eyebrow">Entries</p>
+              <p className="mt-2 font-display text-2xl font-bold text-[color:var(--color-gold)]">{rows.length}</p>
+              <p className="mt-1 text-xs text-[color:var(--color-ink-soft)]">{new Set(rows.map(r => r.market)).size} markets</p>
+            </div>
+            <div className="stat">
+              <p className="eyebrow">Lowest modal</p>
+              <p className="mt-2 font-display text-2xl font-bold text-[color:var(--color-gold)]">₹{stats.min}</p>
+            </div>
+            <div className="stat">
+              <p className="eyebrow">Average modal</p>
+              <p className="mt-2 font-display text-2xl font-bold text-[color:var(--color-gold)]">₹{stats.avg}</p>
+            </div>
+            <div className="stat">
+              <p className="eyebrow">Highest modal</p>
+              <p className="mt-2 font-display text-2xl font-bold text-[color:var(--color-gold)]">₹{stats.max}</p>
+            </div>
           </section>
         )}
 
-        {/* Table */}
         <div className="mt-8">
           {loading && <p className="text-sm text-[color:var(--color-ink-soft)]">Loading mandi data…</p>}
           {!loading && rows.length === 0 && (
-            <div className="card p-8 text-center">
-              <p className="text-sm text-[color:var(--color-ink-soft)]">
-                No entries for this filter. Widen it, or try another state/crop.
-              </p>
+            <div className="panel p-10 text-center text-sm text-[color:var(--color-ink-soft)]">
+              No entries for this filter. Widen it, or try another state/crop.
             </div>
           )}
           {!loading && rows.length > 0 && (
-            <div className="card overflow-x-auto">
+            <div className="panel overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="border-b rule">
                   <tr className="text-left">
@@ -189,7 +197,7 @@ export default function PricesPage() {
                       <td className="px-4 py-3 text-right text-[color:var(--color-ink-soft)]">
                         ₹{r.min_price} – ₹{r.max_price}
                       </td>
-                      <td className="px-4 py-3 text-right font-display text-lg font-bold text-[color:var(--color-gold-deep)]">
+                      <td className="px-4 py-3 text-right font-display text-lg font-bold text-[color:var(--color-gold)]">
                         ₹{r.modal_price}
                       </td>
                       <td className="px-4 py-3 text-right text-xs text-[color:var(--color-ink-soft)]">
@@ -203,20 +211,10 @@ export default function PricesPage() {
           )}
         </div>
 
-        <p className="mt-6 text-xs text-[color:var(--color-ink-soft)]">
+        <p className="mt-6 text-xs text-[color:var(--color-ink-muted)]">
           Source: <a href="https://data.gov.in" className="underline">data.gov.in</a> · Agmarknet · prices in ₹ per quintal unless noted
         </p>
       </main>
-    </div>
-  )
-}
-
-function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
-  return (
-    <div>
-      <p className="eyebrow">{label}</p>
-      <p className="mt-2 font-display text-2xl font-bold text-[color:var(--color-gold-deep)]">{value}</p>
-      <p className="mt-1 text-xs text-[color:var(--color-ink-soft)]">{sub}</p>
     </div>
   )
 }
